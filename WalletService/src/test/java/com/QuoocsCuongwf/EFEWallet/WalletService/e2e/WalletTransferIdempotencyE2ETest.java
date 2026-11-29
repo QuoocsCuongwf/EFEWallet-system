@@ -122,7 +122,10 @@ class WalletTransferIdempotencyE2ETest {
                         .header("Idempotency-Key", IDEM_KEY)
                         .contentType("application/json")
                         .content(requestBody))
-                .andExpect(status().isOk());
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.data.transactionId").value("22222222-2222-2222-2222-222222222222"))
+                .andExpect(jsonPath("$.body").doesNotExist());
 
         verify(transactionService, times(1)).transfer(any(TransferRequest.class), eq(IDEM_KEY));
         verify(idempotencyKeyRepository, times(2)).findForUpdate(eq(IDEM_KEY), eq(USER_ID));

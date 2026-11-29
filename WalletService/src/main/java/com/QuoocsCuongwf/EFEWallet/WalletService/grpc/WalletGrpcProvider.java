@@ -1,5 +1,6 @@
 package com.QuoocsCuongwf.EFEWallet.WalletService.grpc;
 
+import com.QuoocsCuongwf.EFEWallet.WalletService.exception.WalletNotFoundException;
 import com.QuoocsCuongwf.EFEWallet.WalletService.payload.response.BalanceResponse;
 import com.QuoocsCuongwf.EFEWallet.WalletService.payload.response.WalletResponse;
 import com.google.protobuf.Timestamp;
@@ -53,17 +54,34 @@ public class WalletGrpcProvider extends WalletServiceGrpc.WalletServiceImplBase 
 
     @Override
     public void balance(BalReq request, StreamObserver<BalRes> responseObserver) {
-        BalanceResponse result = walletService.balance(UUID.fromString(request.getWalletId()));
+        try {
+            BalanceResponse result = walletService.balanceByWalletId(UUID.fromString(request.getWalletId()));
 
-        BalRes response = BalRes.newBuilder()
-                .setBalance(result.getBalance().toPlainString())
-                .setTime(Timestamp.newBuilder()
-                        .setSeconds(result.getTime().toEpochSecond(ZoneOffset.UTC))
-                        .setNanos(result.getTime().getNano())
-                        .build())
-                .build();
+            BalRes response = BalRes.newBuilder()
+                    .setBalance(result.getBalance().toPlainString())
+                    .setTime(Timestamp.newBuilder()
+                            .setSeconds(result.getTime().toEpochSecond(ZoneOffset.UTC))
+                            .setNanos(result.getTime().getNano())
+                            .build())
+                    .build();
 
-        responseObserver.onNext(response);
-        responseObserver.onCompleted();
+            responseObserver.onNext(response);
+            responseObserver.onCompleted();
+        } catch (IllegalArgumentException e) {
+            responseObserver.onError(io.grpc.Status.INVALID_ARGUMENT
+                    .withDescription("Invalid walletId: " + e.getMessage())
+                    .withCause(e)
+                    .asRuntimeException());
+        } catch (WalletNotFoundException e) {
+            responseObserver.onError(io.grpc.Status.NOT_FOUND
+                    .withDescription(e.getMessage())
+                    .withCause(e)
+                    .asRuntimeException());
+        } catch (Exception e) {
+            responseObserver.onError(io.grpc.Status.INTERNAL
+                    .withDescription("Lỗi tại Wallet Provider: " + e.getMessage())
+                    .withCause(e)
+                    .asRuntimeException());
+        }
     }
 }

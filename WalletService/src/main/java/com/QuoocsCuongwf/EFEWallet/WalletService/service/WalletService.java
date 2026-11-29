@@ -43,6 +43,17 @@ public class WalletService {
         return balanceResponse;
     }
 
+    public BalanceResponse balanceByWalletId(UUID walletId) {
+        WalletEntity wallet = walletRepository.findById(walletId)
+                .orElseThrow(() -> new WalletNotFoundException("Wallet " + walletId + " not found"));
+        BigDecimal balance = wallet.getBalance();
+        log.info("Balance of wallet {} equal {} ", walletId, balance);
+        return BalanceResponse.builder()
+                .balance(balance)
+                .time(LocalDateTime.now())
+                .build();
+    }
+
     @Transactional
     public boolean debit(BigDecimal amount, UUID userId) {
         if (amount == null || amount.compareTo(BigDecimal.ZERO) <= 0) {

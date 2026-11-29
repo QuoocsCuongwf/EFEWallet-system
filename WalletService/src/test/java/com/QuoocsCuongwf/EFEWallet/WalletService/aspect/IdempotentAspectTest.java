@@ -121,7 +121,7 @@ class IdempotentAspectTest {
         when(joinPoint.getArgs()).thenReturn(new Object[]{payload});
         when(joinPoint.proceed()).thenReturn(controllerResponse);
         when(objectMapper.writeValueAsString(payload)).thenReturn(payloadJson);
-        when(objectMapper.writeValueAsString(controllerResponse)).thenReturn("{\"status\":200}");
+        when(objectMapper.writeValueAsString(controllerResponse.getBody())).thenReturn("{\"ok\":true}");
         when(idempotencyKeyRepository.findForUpdate(idemKey, userId)).thenReturn(Optional.empty());
         when(idempotencyKeyRepository.save(any(IdempotencyKey.class))).thenAnswer(invocation -> {
             IdempotencyKey source = invocation.getArgument(0);
@@ -143,6 +143,8 @@ class IdempotentAspectTest {
         verify(idempotencyKeyRepository, times(2)).save(any(IdempotencyKey.class));
         assertEquals(IdempotencyStatus.PROCESSING, savedSnapshots.get(0).getStatus());
         assertEquals(IdempotencyStatus.SUCCESS, savedSnapshots.get(1).getStatus());
+        assertEquals("{\"ok\":true}", savedSnapshots.get(1).getResponseBody());
+        assertEquals(200, savedSnapshots.get(1).getResponseStatus());
         assertEquals(idemKey, savedSnapshots.get(1).getIdempotencyKey());
         assertEquals(userId, savedSnapshots.get(1).getUserId());
         assertEquals(DigestUtils.sha256Hex(payloadJson), savedSnapshots.get(1).getRequestHash());

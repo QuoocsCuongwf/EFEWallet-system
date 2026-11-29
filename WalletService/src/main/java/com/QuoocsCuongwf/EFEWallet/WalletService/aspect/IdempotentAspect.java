@@ -72,9 +72,16 @@ public class IdempotentAspect {
         try {
             Object result = joinPoint.proceed();
 
+            Object bodyToCache = result;
+            int statusCode = 200;
+            if (result instanceof ResponseEntity<?> responseEntity) {
+                bodyToCache = responseEntity.getBody();
+                statusCode = responseEntity.getStatusCode().value();
+            }
+
             record.setStatus(IdempotencyStatus.SUCCESS);
-            record.setResponseBody(objectMapper.writeValueAsString(result));
-            record.setResponseStatus(200);
+            record.setResponseBody(objectMapper.writeValueAsString(bodyToCache));
+            record.setResponseStatus(statusCode);
 
             idempotencyKeyRepository.save(record);
 

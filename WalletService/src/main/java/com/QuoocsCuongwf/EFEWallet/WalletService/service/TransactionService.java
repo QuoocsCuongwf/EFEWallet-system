@@ -6,6 +6,7 @@ import com.QuoocsCuongwf.EFEWallet.WalletService.entity.TransactionEntity;
 import com.QuoocsCuongwf.EFEWallet.WalletService.entity.WalletEntity;
 import com.QuoocsCuongwf.EFEWallet.WalletService.enums.TransactionStatus;
 import com.QuoocsCuongwf.EFEWallet.WalletService.enums.TransactionType;
+import com.QuoocsCuongwf.EFEWallet.WalletService.exception.InsufficientBalanceException;
 import com.QuoocsCuongwf.EFEWallet.WalletService.exception.TransactionNotFoundException;
 import com.QuoocsCuongwf.EFEWallet.WalletService.payload.KafkaMessage.TransferMessage;
 import com.QuoocsCuongwf.EFEWallet.WalletService.payload.request.TransferRequest;
@@ -76,19 +77,25 @@ public class TransactionService {
 
         try {
 
-            Boolean isDedit = walletService.debit(
+            boolean isDebit = walletService.debit(
                     request.getAmount(),
                     fromUserId
             );
-            Boolean isCredit = walletService.credit(
+            if (!isDebit) {
+                throw new InsufficientBalanceException("Insufficient balance");
+            }
+            boolean isCredit = walletService.credit(
                     request.getAmount(),
                     request.getToWalletAddress()
             );
+            if (!isCredit) {
+                throw new IllegalStateException("Failed to credit destination wallet");
+            }
             transaction.setStatus(TransactionStatus.SUCCESS);
             transactionRepnsitory.save(transaction);
             TransferMessage transferMessage = TransferMessage.builder()
                     .walletSend(transaction.getFromWallet())
-                    .walletRecive(transaction.getFromWallet())
+                    .walletRecive(transaction.getToWallet())
                     .amount(transaction.getAmount())
                     .description(transaction.getDescription())
                     .time(transaction.getUpdatedAt())
