@@ -201,7 +201,10 @@ public class AuthService {
         return true;
     }
     public void logout(){
-       String token=jwtService.getAccessToken();
+        String token = jwtService.getAccessToken();
+        if (token == null || token.isBlank()) {
+            throw new IllegalStateException("Missing access token");
+        }
         jwtService.addBlackListToken(token);
     }
 

@@ -31,10 +31,10 @@ spring:
   grpc:
     client:
       wallet-service:
-        address: static://localhost:9090
+        address: ${WALLET_GRPC_ADDRESS:static://localhost:9090}
         negotiation-type: plaintext
     server:
-       port: 9091
+       port: ${GRPC_PORT:9091}
 
   # ========================
   # Kafka Configuration

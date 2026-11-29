@@ -24,7 +24,10 @@ public class AuthGrpcProvider extends AuthServiceGrpc.AuthServiceImplBase {
             observer.onCompleted();
 
         } catch (Exception e) {
-            throw new RuntimeException("Grpc error "+ e);
+            observer.onError(io.grpc.Status.INTERNAL
+                    .withDescription("Grpc error: " + e.getMessage())
+                    .withCause(e)
+                    .asRuntimeException());
         }
 
     }

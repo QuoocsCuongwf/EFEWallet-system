@@ -29,16 +29,22 @@ public class JwtAuthFilter extends OncePerRequestFilter {
                                     ,FilterChain filterChain) throws ServletException, IOException {
         try {
             String jwt=getJwtFromRequest(httpServletRequest);
-            if (StringUtils.hasText(jwt) && jwtService.validateToken(jwt) && !jwtService.isBlackList(jwt)){
-                UUID userId=jwtService.getUserIdFromJWT(jwt);
-                User user=userReponsitory.findById(userId).orElse(null);
-                if (user!=null){
-                    CustomUserDetails customUserDetails=new CustomUserDetails(user);
-                    UsernamePasswordAuthenticationToken
-                            authentication = new UsernamePasswordAuthenticationToken(customUserDetails, null, customUserDetails.getAuthorities());
-                    authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(httpServletRequest));
+            if (StringUtils.hasText(jwt)) {
+                if (jwtService.isBlackList(jwt)) {
+                    httpServletResponse.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Token has been revoked");
+                    return;
+                }
+                if (jwtService.validateToken(jwt)) {
+                    UUID userId=jwtService.getUserIdFromJWT(jwt);
+                    User user=userReponsitory.findById(userId).orElse(null);
+                    if (user!=null){
+                        CustomUserDetails customUserDetails=new CustomUserDetails(user);
+                        UsernamePasswordAuthenticationToken
+                                authentication = new UsernamePasswordAuthenticationToken(customUserDetails, jwt, customUserDetails.getAuthorities());
+                        authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(httpServletRequest));
 
-                    SecurityContextHolder.getContext().setAuthentication(authentication);
+                        SecurityContextHolder.getContext().setAuthentication(authentication);
+                    }
                 }
             }
 

@@ -150,7 +150,28 @@ public class JwtService {
         return null;
     }
     public void addBlackListToken(String token){
-        redisTemplate.opsForValue().set("auth:blacklist:"+token,1,expirationMs,TimeUnit.MILLISECONDS);
+        if (token == null || token.isBlank()) {
+            return;
+        }
+        long ttlMs = expirationMs;
+        try {
+            Claims claims = Jwts.parserBuilder()
+                    .setSigningKey(getSignInKey())
+                    .build()
+                    .parseClaimsJws(token)
+                    .getBody();
+            Date exp = claims.getExpiration();
+            if (exp != null) {
+                long remaining = exp.getTime() - System.currentTimeMillis();
+                if (remaining <= 0) {
+                    return;
+                }
+                ttlMs = remaining;
+            }
+        } catch (JwtException e) {
+            log.warn("Could not parse token expiration for blacklist, using default TTL");
+        }
+        redisTemplate.opsForValue().set("auth:blacklist:"+token,1,ttlMs,TimeUnit.MILLISECONDS);
     }
     public boolean isBlackList(String token){
         String key="auth:blacklist:"+token;
