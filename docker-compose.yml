@@ -90,11 +90,17 @@ services:
       DB_USERNAME: wallet
       DB_PASSWORD: wallet123
       JWT_SECRET: ${JWT_SECRET:QuoocsCuongwf_EFEWalletProject_AuthService_SecretKey_ChangeThisToAtLeast64BytesLong}
+      REDIS_HOST: wallet-redis
+      REDIS_PORT: 6379
+      GRPC_PORT: 9091
+      WALLET_GRPC_ADDRESS: static://wallet-service:9090
       SERVER_PORT: 8083
     ports:
       - "8083:8083"
     depends_on:
       auth-db:
+        condition: service_healthy
+      wallet-redis:
         condition: service_healthy
 
   wallet-service:
@@ -117,6 +123,8 @@ services:
       JWT_SECRET: ${JWT_SECRET:QuoocsCuongwf_EFEWalletProject_AuthService_SecretKey_ChangeThisToAtLeast64BytesLong}
       JWT_EXPIRATION_MS: 3600000
       JPA_DDL_AUTO: update
+      GRPC_PORT: 9090
+      AUTH_GRPC_ADDRESS: static://auth-service:9091
       SERVER_PORT: 8084
     ports:
       - "8084:8084"
